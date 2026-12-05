@@ -1,5 +1,4 @@
-
-name: GoldenBoy APK Build
+name: Build APK
 
 on:
   workflow_dispatch:
@@ -9,42 +8,32 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Depoyu indir
+      - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Java 17 kur
+      - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Android SDK kur
+      - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Gradle kur
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-
-      - name: ZIP dosyasini ac
+      - name: Build APK with Gradle
+        working-directory: GoldenBoy_Android_Projesi
         run: |
-          mkdir project
-          unzip -q *.zip -d project
+          if [ -f "./gradlew" ]; then
+            chmod +x gradlew
+            ./gradlew assembleDebug --stacktrace
+          else
+            gradle assembleDebug --stacktrace
+          fi
 
-      - name: APK derle
-        run: |
-          FILE=$(find project -name settings.gradle -print -quit)
-          cd "$(dirname "$FILE")"
-          gradle assembleDebug
-
-      - name: APK dosyasini hazirla
-        run: |
-          mkdir -p output
-          find project -name app-debug.apk -exec cp {} output/GoldenBoy-Sim.apk \;
-
-      - name: APK indirilebilir hale getir
+      - name: Upload APK
         uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: GoldenBoy-Sim-APK
-          path: output/GoldenBoy-Sim.apk
+          name: GoldenBoy-Sim-Debug-APK
+          path: GoldenBoy_Android_Projesi/app/build/outputs/apk/debug/*.apk
           
